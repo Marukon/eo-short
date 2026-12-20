@@ -536,8 +536,101 @@ button, input, select {
 .creator-options {
   margin-top: 0.875rem;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.label-clear {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.label-clear:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.preset-chip {
+  height: 24px;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.preset-chip:hover {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.preset-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-expired {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.status-exhausted {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.visits-limit {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.expiry-meta {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-inactive .slug-link {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
 }
 
 .result-bar {
@@ -969,6 +1062,10 @@ tbody tr:last-child td {
     color: var(--text-tertiary);
     font-weight: 400;
   }
+  .td-expiry {
+    grid-column: 1 / 2;
+    font-size: 0.75rem;
+  }
   .td-date {
     grid-column: 2 / 3;
     text-align: right;
@@ -1108,6 +1205,23 @@ const appHtml = `<!DOCTYPE html>
             <label class="label" for="note-input">备注（可选）</label>
             <input id="note-input" class="input" type="text" maxlength="120" placeholder="例如：活动落地页、文档分享">
           </div>
+          <div class="field">
+            <label class="label" for="max-visits-input">访问次数上限（可选）</label>
+            <input id="max-visits-input" class="input" type="number" min="1" max="100000000" step="1" placeholder="不限次数">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="expires-at-input">有效期至（可选）</label>
+              <button type="button" id="clear-create-expiry" class="label-clear hidden">清除</button>
+            </div>
+            <input id="expires-at-input" class="input" type="datetime-local">
+            <div class="preset-row" aria-label="快捷有效期">
+              <button type="button" class="preset-chip create-expiry-preset" data-hours="1">1 小时</button>
+              <button type="button" class="preset-chip create-expiry-preset" data-hours="24">24 小时</button>
+              <button type="button" class="preset-chip create-expiry-preset" data-hours="168">7 天</button>
+              <button type="button" class="preset-chip create-expiry-preset" data-hours="720">30 天</button>
+            </div>
+          </div>
         </div>
       </form>
 
@@ -1161,6 +1275,7 @@ const appHtml = `<!DOCTYPE html>
                 <th>短链接</th>
                 <th>目标链接</th>
                 <th>访问</th>
+                <th>有效期</th>
                 <th>创建于</th>
                 <th style="text-align:right;">操作</th>
               </tr>
@@ -1193,6 +1308,20 @@ const appHtml = `<!DOCTYPE html>
           <div class="field">
             <label class="label" for="edit-note">备注（可选）</label>
             <input id="edit-note" class="input" type="text" maxlength="120" placeholder="添加便于识别的备注">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="edit-max-visits">访问次数上限（留空不限）</label>
+              <button type="button" id="clear-edit-max-visits" class="label-clear">清空</button>
+            </div>
+            <input id="edit-max-visits" class="input" type="number" min="1" max="100000000" step="1" placeholder="不限次数">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="edit-expires-at">有效期至（留空永久有效）</label>
+              <button type="button" id="clear-edit-expiry" class="label-clear">清空</button>
+            </div>
+            <input id="edit-expires-at" class="input" type="datetime-local">
           </div>
           <div id="edit-error" class="alert alert-error hidden" role="alert"></div>
         </div>
@@ -1250,6 +1379,10 @@ const appHtml = `<!DOCTYPE html>
       const urlInput = el('url-input');
       const slugInput = el('slug-input');
       const noteInput = el('note-input');
+      const maxVisitsInput = el('max-visits-input');
+      const expiresAtInput = el('expires-at-input');
+      const clearCreateExpiry = el('clear-create-expiry');
+      const createExpiryPresets = Array.from(document.querySelectorAll('.create-expiry-preset'));
       const createBtn = el('create-btn');
       const createError = el('create-error');
       const createResult = el('create-result');
@@ -1272,6 +1405,10 @@ const appHtml = `<!DOCTYPE html>
       const editSubtitle = el('edit-subtitle');
       const editUrl = el('edit-url');
       const editNote = el('edit-note');
+      const editMaxVisits = el('edit-max-visits');
+      const clearEditMaxVisits = el('clear-edit-max-visits');
+      const editExpiresAt = el('edit-expires-at');
+      const clearEditExpiry = el('clear-edit-expiry');
       const editError = el('edit-error');
       const editCancel = el('edit-cancel');
       const editSave = el('edit-save');
@@ -1287,6 +1424,73 @@ const appHtml = `<!DOCTYPE html>
       const toastEl = el('toast');
 
       hostPrefix.textContent = window.location.host + '/';
+
+      function toLocalDatetimeInputValue(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return (
+          d.getFullYear() + '-' +
+          pad(d.getMonth() + 1) + '-' +
+          pad(d.getDate()) + 'T' +
+          pad(d.getHours()) + ':' +
+          pad(d.getMinutes())
+        );
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return '永久';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        const pad = (n) => String(n).padStart(2, '0');
+        return (
+          d.getFullYear() + '-' +
+          pad(d.getMonth() + 1) + '-' +
+          pad(d.getDate()) + ' ' +
+          pad(d.getHours()) + ':' +
+          pad(d.getMinutes())
+        );
+      }
+
+      function syncCreateExpiryUI() {
+        clearCreateExpiry.classList.toggle('hidden', !expiresAtInput.value);
+      }
+
+      function clearActivePresets() {
+        createExpiryPresets.forEach((btn) => btn.classList.remove('active'));
+      }
+
+      createExpiryPresets.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hours = Number(btn.dataset.hours || 0);
+          if (!hours) return;
+          const target = new Date(Date.now() + hours * 3600 * 1000);
+          expiresAtInput.value = toLocalDatetimeInputValue(target.toISOString());
+          clearActivePresets();
+          btn.classList.add('active');
+          syncCreateExpiryUI();
+        });
+      });
+
+      expiresAtInput.addEventListener('input', () => {
+        clearActivePresets();
+        syncCreateExpiryUI();
+      });
+
+      clearCreateExpiry.addEventListener('click', () => {
+        expiresAtInput.value = '';
+        clearActivePresets();
+        syncCreateExpiryUI();
+      });
+
+      clearEditMaxVisits.addEventListener('click', () => {
+        editMaxVisits.value = '';
+      });
+
+      clearEditExpiry.addEventListener('click', () => {
+        editExpiresAt.value = '';
+      });
 
       function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -1463,21 +1667,33 @@ const appHtml = `<!DOCTYPE html>
           const safeNote = escapeHtml(item.note || '');
           const displayTarget = item.original.replace(/^https?:\\/\\//, '');
           const safeDisplayTarget = escapeHtml(displayTarget);
-          const visits = Number(item.visits || 0).toLocaleString();
+          const visitsNum = Number(item.visits || 0);
+          const maxVisitsNum = typeof item.maxVisits === 'number' && item.maxVisits > 0 ? item.maxVisits : null;
+          const isExpired = Boolean(item.expiresAt && Date.now() >= Date.parse(item.expiresAt));
+          const isExhausted = Boolean(maxVisitsNum !== null && visitsNum >= maxVisitsNum);
+          const visitsHtml = maxVisitsNum !== null
+            ? visitsNum.toLocaleString() + '<span class="visits-limit"> / ' + maxVisitsNum.toLocaleString() + '</span>'
+            : visitsNum.toLocaleString();
+          const statusBadge = isExpired
+            ? '<span class="status-pill status-expired">已过期</span>'
+            : (isExhausted ? '<span class="status-pill status-exhausted">已达上限</span>' : '');
+          const expiryStr = formatDateTime(item.expiresAt);
           const dateStr = formatDate(item.createdAt);
 
           return (
-            '<tr>' +
+            '<tr' + (isExpired || isExhausted ? ' class="row-inactive"' : '') + '>' +
               '<td class="td-slug">' +
                 '<div class="slug-cell">' +
                   '<a class="slug-link" href="' + safeShortUrl + '" target="_blank" rel="noopener noreferrer">/' + safeSlug + '</a>' +
+                  statusBadge +
                 '</div>' +
               '</td>' +
               '<td class="td-target target-cell">' +
                 (safeNote ? '<div class="target-note" title="' + safeNote + '">' + safeNote + '</div>' : '') +
                 '<a class="target-url" href="' + safeOriginal + '" target="_blank" rel="noopener noreferrer" title="' + safeOriginal + '">' + safeDisplayTarget + '</a>' +
               '</td>' +
-              '<td class="td-visits num-cell">' + visits + '</td>' +
+              '<td class="td-visits num-cell">' + visitsHtml + '</td>' +
+              '<td class="td-expiry expiry-meta">' + escapeHtml(expiryStr) + '</td>' +
               '<td class="td-date date-cell">' + dateStr + '</td>' +
               '<td class="td-actions actions-cell">' +
                 '<div class="row-actions">' +
@@ -1548,6 +1764,8 @@ const appHtml = `<!DOCTYPE html>
         const url = urlInput.value.trim();
         const slug = slugInput.value.trim();
         const note = noteInput.value.trim();
+        const rawMaxVisits = maxVisitsInput.value.trim();
+        const rawExpiresAt = expiresAtInput.value.trim();
         if (!url) return;
 
         createBtn.disabled = true;
@@ -1557,6 +1775,14 @@ const appHtml = `<!DOCTYPE html>
           const payload = { url };
           if (slug) payload.slug = slug;
           if (note) payload.note = note;
+          if (rawMaxVisits !== '') payload.maxVisits = Number(rawMaxVisits);
+          if (rawExpiresAt !== '') {
+            const parsedDate = new Date(rawExpiresAt);
+            if (Number.isNaN(parsedDate.getTime())) {
+              throw new Error('请选择有效的过期时间');
+            }
+            payload.expiresAt = parsedDate.toISOString();
+          }
 
           const res = await fetch('/api/create', {
             method: 'POST',
@@ -1583,6 +1809,10 @@ const appHtml = `<!DOCTYPE html>
           urlInput.value = '';
           slugInput.value = '';
           noteInput.value = '';
+          maxVisitsInput.value = '';
+          expiresAtInput.value = '';
+          clearActivePresets();
+          syncCreateExpiryUI();
 
           if (!state.links.some((item) => item.slug === data.slug)) {
             state.links.unshift(data);
@@ -1625,6 +1855,8 @@ const appHtml = `<!DOCTYPE html>
           editSubtitle.textContent = '/' + item.slug;
           editUrl.value = item.original || '';
           editNote.value = item.note || '';
+          editMaxVisits.value = item.maxVisits ? String(item.maxVisits) : '';
+          editExpiresAt.value = toLocalDatetimeInputValue(item.expiresAt);
           editError.classList.add('hidden');
           editModal.classList.remove('hidden');
           editUrl.focus();
@@ -1656,6 +1888,17 @@ const appHtml = `<!DOCTYPE html>
         editSave.disabled = true;
         editSave.textContent = '保存中…';
         try {
+          const rawMaxVisits = editMaxVisits.value.trim();
+          const rawExpiresAt = editExpiresAt.value.trim();
+          let expiresAtPayload = null;
+          if (rawExpiresAt !== '') {
+            const parsedDate = new Date(rawExpiresAt);
+            if (Number.isNaN(parsedDate.getTime())) {
+              throw new Error('请选择有效的过期时间');
+            }
+            expiresAtPayload = parsedDate.toISOString();
+          }
+
           const res = await fetch('/api/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1663,6 +1906,8 @@ const appHtml = `<!DOCTYPE html>
               slug: state.editingSlug,
               url: editUrl.value.trim(),
               note: editNote.value.trim(),
+              maxVisits: rawMaxVisits === '' ? null : Number(rawMaxVisits),
+              expiresAt: expiresAtPayload,
             }),
           });
           if (res.status === 401) {
@@ -1745,12 +1990,47 @@ const appHtml = `<!DOCTYPE html>
 </body>
 </html>`;
 
-const notFoundHtml = `<!DOCTYPE html>
+const welcomeHtml = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>未找到短链接 · eo-short</title>
+  <title>短链接服务 · eo-short</title>
+  <meta name="description" content="简洁、快速、安全的短链接跳转服务。">
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('eo-short-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
+  <style>${sharedStyles}</style>
+</head>
+<body>
+  <main class="notfound-shell">
+    <section class="notfound-card" style="max-width:440px;">
+      <div class="auth-logo" aria-hidden="true">
+        <svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+      </div>
+      <h1>欢迎使用短链接服务</h1>
+      <p style="margin-bottom:0;">这是一个简洁、快速的短链接跳转服务。请使用有效的短链接地址直接访问目标页面。</p>
+    </section>
+  </main>
+</body>
+</html>`;
+
+function renderStatusHtml(code, title, description) {
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title} · eo-short</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.ico">
   <script>
     try {
@@ -1765,14 +2045,15 @@ const notFoundHtml = `<!DOCTYPE html>
 <body>
   <main class="notfound-shell">
     <section class="notfound-card">
-      <div class="notfound-code">404</div>
-      <h1>短链接不存在</h1>
-      <p>该短链接可能已被删除、输入有误，或从未创建。</p>
+      <div class="notfound-code">${code}</div>
+      <h1>${title}</h1>
+      <p>${description}</p>
       <a href="/" class="btn btn-primary">返回首页</a>
     </section>
   </main>
 </body>
 </html>`;
+}
 
 function htmlResponse(html, status = 200) {
   return new Response(html, {
@@ -1793,7 +2074,7 @@ function getKv(env) {
 
 export async function onRequest({ params, env }) {
   const { slug } = params || {};
-  const adminPath = env?.ADMIN_PATH;
+  const adminPath = env?.ADMIN_PATH ? String(env.ADMIN_PATH).trim().replace(/^\/+|\/+$/g, '') : '';
 
   if (slug === 'favicon.ico') {
     return new Response(faviconSvg, {
@@ -1812,8 +2093,13 @@ export async function onRequest({ params, env }) {
     });
   }
 
-  // Serve unified app on root and optional custom ADMIN_PATH
-  if (!slug || (adminPath && slug === adminPath)) {
+  // Homepage shows welcome screen only (no login UI)
+  if (!slug) {
+    return htmlResponse(welcomeHtml, 200);
+  }
+
+  // Admin login/management UI is ONLY served on env.ADMIN_PATH
+  if (adminPath && slug === adminPath) {
     return htmlResponse(appHtml, 200);
   }
 
@@ -1824,6 +2110,25 @@ export async function onRequest({ params, env }) {
       if (link) {
         const linkData = JSON.parse(link);
         if (linkData?.original) {
+          // Enforce expiration time
+          if (linkData.expiresAt && Date.now() >= Date.parse(linkData.expiresAt)) {
+            return htmlResponse(
+              renderStatusHtml('410', '短链接已过期', '该短链接已超过设定的有效期，无法继续访问。'),
+              410
+            );
+          }
+          // Enforce maximum visit count
+          if (
+            typeof linkData.maxVisits === 'number' &&
+            linkData.maxVisits > 0 &&
+            (linkData.visits || 0) >= linkData.maxVisits
+          ) {
+            return htmlResponse(
+              renderStatusHtml('410', '短链接已失效', '该短链接已达到最大访问次数上限，无法继续访问。'),
+              410
+            );
+          }
+
           const target = new URL(linkData.original);
           if (target.protocol === 'http:' || target.protocol === 'https:') {
             linkData.visits = (linkData.visits || 0) + 1;
@@ -1837,5 +2142,8 @@ export async function onRequest({ params, env }) {
     }
   }
 
-  return htmlResponse(notFoundHtml, 404);
+  return htmlResponse(
+    renderStatusHtml('404', '短链接不存在', '该短链接可能已被删除、输入有误，或从未创建。'),
+    404
+  );
 }

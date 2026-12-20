@@ -155,6 +155,27 @@ function generateRandomSlug(length = 6) {
   return result;
 }
 
+function parseMaxVisits(raw) {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: null };
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 1 || num > 100000000) {
+    return { ok: false, error: '访问次数上限必须是大于等于 1 的整数。' };
+  }
+  return { ok: true, value: num };
+}
+
+function parseExpiresAt(raw) {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: null };
+  const ms = Date.parse(String(raw));
+  if (Number.isNaN(ms)) {
+    return { ok: false, error: '有效期格式无效。' };
+  }
+  if (ms <= Date.now()) {
+    return { ok: false, error: '有效期必须晚于当前时间。' };
+  }
+  return { ok: true, value: new Date(ms).toISOString() };
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') {
     return json({ error: '请求方法不允许' }, 405);
@@ -182,20 +203,43 @@ export async function onRequest({ request, env }) {
     return json({ error: '请输入有效的 http:// 或 https:// 长链接' }, 400);
   }
 
+  const maxVisitsParsed = parseMaxVisits(body?.maxVisits);
+  if (!maxVisitsParsed.ok) {
+    return json({ error: maxVisitsParsed.error }, 400);
+  }
+  const maxVisits = maxVisitsParsed.value;
+
+  const expiresAtParsed = parseExpiresAt(body?.expiresAt);
+  if (!expiresAtParsed.ok) {
+    return json({ error: expiresAtParsed.error }, 400);
+  }
+  const expiresAt = expiresAtParsed.value;
+
   const customSlug = typeof body?.slug === 'string' ? body.slug.trim() : '';
   const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 120) : '';
   const adminPath = env?.ADMIN_PATH;
 
-  // Reuse existing short link if no custom slug is requested
+  // Reuse existing active short link only when no custom slug or custom rules are requested
   const urlHash = await sha256(url);
   const existingSlug = await kv.get(`hash:${urlHash}`);
-  if (existingSlug && !customSlug) {
+  if (existingSlug && !customSlug && !note && maxVisits === null && expiresAt === null) {
     const existingLinkData = await kv.get(existingSlug);
     if (existingLinkData) {
       try {
         const parsed = JSON.parse(existingLinkData);
-        if (parsed?.original === url) {
-          return json({ slug: existingSlug, ...parsed, reused: true });
+        const isExpired = parsed?.expiresAt && Date.now() >= Date.parse(parsed.expiresAt);
+        const isExhausted =
+          typeof parsed?.maxVisits === 'number' &&
+          parsed.maxVisits > 0 &&
+          (parsed.visits || 0) >= parsed.maxVisits;
+        if (parsed?.original === url && !isExpired && !isExhausted) {
+          return json({
+            slug: existingSlug,
+            ...parsed,
+            maxVisits: typeof parsed.maxVisits === 'number' ? parsed.maxVisits : null,
+            expiresAt: parsed.expiresAt || null,
+            reused: true,
+          });
         }
       } catch {
         // Ignore corrupt value and continue creating a new slug
@@ -236,6 +280,8 @@ export async function onRequest({ request, env }) {
     original: url,
     visits: 0,
     note,
+    maxVisits,
+    expiresAt,
     createdAt: now,
   };
 

@@ -139,6 +139,27 @@ function normalizeUrl(rawUrl) {
   }
 }
 
+function parseMaxVisits(raw) {
+  if (raw === null || raw === '') return { ok: true, value: null };
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 1 || num > 100000000) {
+    return { ok: false, error: '访问次数上限必须是大于等于 1 的整数。' };
+  }
+  return { ok: true, value: num };
+}
+
+function parseExpiresAt(raw) {
+  if (raw === null || raw === '') return { ok: true, value: null };
+  const ms = Date.parse(String(raw));
+  if (Number.isNaN(ms)) {
+    return { ok: false, error: '有效期格式无效。' };
+  }
+  if (ms <= Date.now()) {
+    return { ok: false, error: '有效期必须晚于当前时间。' };
+  }
+  return { ok: true, value: new Date(ms).toISOString() };
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST' && request.method !== 'PUT' && request.method !== 'PATCH') {
     return json({ error: '请求方法不允许' }, 405);
@@ -183,6 +204,20 @@ export async function onRequest({ request, env }) {
     return json({ error: '请输入有效的 http:// 或 https:// 长链接' }, 400);
   }
 
+  let nextMaxVisits = typeof existing.maxVisits === 'number' ? existing.maxVisits : null;
+  if (body?.maxVisits !== undefined) {
+    const parsed = parseMaxVisits(body.maxVisits);
+    if (!parsed.ok) return json({ error: parsed.error }, 400);
+    nextMaxVisits = parsed.value;
+  }
+
+  let nextExpiresAt = existing.expiresAt || null;
+  if (body?.expiresAt !== undefined) {
+    const parsed = parseExpiresAt(body.expiresAt);
+    if (!parsed.ok) return json({ error: parsed.error }, 400);
+    nextExpiresAt = parsed.value;
+  }
+
   const nextNote =
     body?.note !== undefined
       ? String(body.note).trim().slice(0, 120)
@@ -192,6 +227,8 @@ export async function onRequest({ request, env }) {
     ...existing,
     original: nextUrl,
     note: nextNote,
+    maxVisits: nextMaxVisits,
+    expiresAt: nextExpiresAt,
     updatedAt: new Date().toISOString(),
   };
 

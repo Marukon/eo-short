@@ -162,6 +162,8 @@ export async function onRequest({ request, env }) {
               original: data.original,
               visits: typeof data.visits === 'number' ? data.visits : 0,
               note: typeof data.note === 'string' ? data.note : '',
+              maxVisits: typeof data.maxVisits === 'number' ? data.maxVisits : null,
+              expiresAt: data.expiresAt || null,
               createdAt: data.createdAt || null,
               updatedAt: data.updatedAt || null,
             };
