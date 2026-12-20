@@ -1,8 +1,8 @@
 # EdgeOne 短链接服务
 
-基于腾讯云 EdgeOne Pages 构建的简洁、安全、高速的无服务器短链接服务。
+基于腾讯云 EdgeOne Pages / Makers Functions 构建的简洁、安全、高速的无服务器短链接服务。
 
-⚠️（[KV存储](https://console.cloud.tencent.com/edgeone/pages?tab=kv)开放名额有限，**审核通过后可用**）
+⚠️（[KV 存储](https://console.cloud.tencent.com/edgeone/pages?tab=kv)需提前开通后可用）
 
 ## 🚀 核心功能
 
@@ -14,11 +14,11 @@
 
 ## 🔧 部署与配置
 
-### 1. 部署项目
+### 1. 导入仓库部署
 
-[![使用国内版EdgeOne Pages 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://console.cloud.tencent.com/edgeone/pages/new?repository-url=https%3A%2F%2Fgithub.com%2FMarukon%2Feo-short%2F)（国内版）
-
-[使用国际版部署](https://edgeone.ai/pages/new?repository-url=https%3A%2F%2Fgithub.com%2FMarukon%2Feo-short%2F)
+- 登录腾讯云 EdgeOne 控制台，进入 **Pages / Makers** 页面
+- 选择 **导入 Git 仓库**，关联本仓库并保持默认零构建配置即可部署
+- 项目根目录已包含 [edgeone.json](edgeone.json)，用于指定 Node.js 版本、安全响应头及接口缓存策略
 
 ### 2. 新建并绑定 KV 数据库
 
