@@ -1,270 +1,1841 @@
-const indexHtml = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>短链接生成器</title>
-    <meta name="description" content="短链接生成您提供短网址在线生成，短链接生成，支持连接缩短，免费提供API接口。" />
-    <meta name="keywords" content="短网址,短网址生成,短链接,短链接生成,短链接生成器,短网址转换,网址缩短,短地址,缩短网址,长链接转短链接" />
-    <style>
-        :root { --bg-color: #111827; --container-bg: #1f2937; --input-bg: #374151; --border-color: #4b5563; --text-color: #f3f4f6; --subtle-text: #9ca3af; --accent-color: #facc15; --accent-hover: #eab308; --error-color: #f87171; --success-color: #4ade80; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; box-sizing: border-box; }
-        .container { width: 100%; max-width: 600px; background-color: var(--container-bg); border-radius: .75rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .25); padding: 2rem; }
-        h1 { text-align: center; margin-bottom: 2rem; font-size: 2.25rem; }
-        form { background-color: var(--input-bg); padding: 1rem; border-radius: .5rem; margin-bottom: 1rem; }
-        .form-main { display: flex; gap: .5rem; }
-        #url-input { flex-grow: 1; padding: .75rem 1rem; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: .5rem; color: var(--text-color); font-size: 1rem; transition: border-color .2s, box-shadow .2s; }
-        #url-input:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(250, 204, 21, .3); }
-        .advanced-options { margin-top: 1rem; }
-        .advanced-options label { display: flex; align-items: center; gap: .5rem; color: var(--subtle-text); }
-        #slug-input { padding: .5rem; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: .5rem; color: var(--text-color); }
-        button { padding: .75rem 1.5rem; background-color: var(--accent-color); color: var(--bg-color); border: none; border-radius: .5rem; font-weight: 600; font-size: 1rem; cursor: pointer; transition: background-color .2s; }
-        button:hover { background-color: var(--accent-hover); }
-        button:disabled { background-color: #4b5563; cursor: not-allowed; }
-        #error-message, #success-message { text-align: center; margin-bottom: 1rem; padding: .75rem; border-radius: .5rem; display: none; transition: opacity .3s ease-in-out; }
-        #error-message { color: var(--error-color); background-color: rgba(248, 113, 113, .1); }
-        #success-message { color: var(--success-color); background-color: rgba(74, 222, 128, .1); }
-        #success-message a { font-weight: 600; color: var(--accent-color); text-decoration: none; }
-        #success-message .copy-btn { margin-left: 1rem; background-color: var(--input-bg); color: var(--text-color); padding: .25rem .75rem; font-size: .8rem; border-radius: .5rem; border: 1px solid var(--border-color); cursor: pointer; }
-        #success-message .copy-btn:hover { background-color: var(--border-color); }
-    </style>
-</head>
-<body>
-<a href="https://github.com/hobk/eo-short" target="_blank" class="github-corner" style="position:fixed;top:0;right:0;" aria-label="View source on GitHub">
-    <svg width="80" height="80" viewBox="0 0 250 250" style="fill:#facc15; color:#fff; position: absolute; top: 0; border: 0; right: 0;" aria-hidden="true">
-        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
-        <path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path>
-        <path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path>
-    </svg>
-</a>
-<div class="container">
-    <h1>短链接生成器</h1>
-    <form id="link-form">
-        <div class="form-main">
-            <input type="url" id="url-input" placeholder="请输入长链接" required>
-            <button type="submit" id="submit-btn">生成</button>
-        </div>
-        <div class="advanced-options">
-            <label>
-                自定义短链接 (可选):
-                <input type="text" id="slug-input" placeholder="例如: my-link">
-            </label>
-        </div>
-    </form>
-    <div id="error-message"></div>
-    <div id="success-message"></div>
-</div>
-<script>
-    const form = document.getElementById('link-form');
-    const urlInput = document.getElementById('url-input');
-    const slugInput = document.getElementById('slug-input');
-    const submitBtn = document.getElementById('submit-btn');
-    const errorMessage = document.getElementById('error-message');
-    const successMessage = document.getElementById('success-message');
+const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1b1a18"/><path d="M13.5 18.5a4 4 0 0 0 5.66 0l3.54-3.54a4 4 0 0 0-5.66-5.66l-1.5 1.5M18.5 13.5a4 4 0 0 0-5.66 0l-3.54 3.54a4 4 0 0 0 5.66 5.66l1.5-1.5" fill="none" stroke="#f7f7f5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-    async function createLink(e) {
-        e.preventDefault();
-        const originalUrl = urlInput.value;
-        if (!originalUrl) return;
+const sharedStyles = `
+:root {
+  color-scheme: light dark;
+  --bg: hsl(40, 14%, 97%);
+  --surface: hsl(0, 0%, 100%);
+  --surface-subtle: hsl(40, 10%, 94%);
+  --border: hsl(40, 8%, 87%);
+  --border-strong: hsl(40, 6%, 76%);
+  --text: hsl(24, 10%, 12%);
+  --text-secondary: hsl(25, 6%, 43%);
+  --text-tertiary: hsl(25, 5%, 58%);
+  --primary: hsl(24, 10%, 13%);
+  --primary-hover: hsl(24, 10%, 22%);
+  --primary-ink: hsl(40, 20%, 98%);
+  --accent: hsl(161, 68%, 29%);
+  --accent-bg: hsl(156, 48%, 94%);
+  --accent-border: hsl(158, 36%, 80%);
+  --danger: hsl(4, 72%, 46%);
+  --danger-hover: hsl(4, 74%, 40%);
+  --danger-bg: hsl(4, 75%, 96%);
+  --danger-border: hsl(4, 58%, 85%);
+  --warn: hsl(34, 82%, 34%);
+  --warn-bg: hsl(40, 85%, 94%);
+  --warn-border: hsl(38, 60%, 79%);
+  --focus-ring: hsla(24, 10%, 13%, 0.14);
+  --shadow-sm: 0 1px 2px rgba(24, 22, 18, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(24, 22, 18, 0.08), 0 1px 3px rgba(24, 22, 18, 0.04);
+  --shadow-lg: 0 20px 48px -16px rgba(24, 22, 18, 0.18), 0 2px 6px rgba(24, 22, 18, 0.06);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
 
-        const customSlug = slugInput.value.trim();
-        setLoading(true);
-        errorMessage.style.display = 'none';
-        successMessage.style.display = 'none';
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: hsl(24, 6%, 7%);
+    --surface: hsl(24, 5%, 11%);
+    --surface-subtle: hsl(24, 5%, 15%);
+    --border: hsl(24, 5%, 20%);
+    --border-strong: hsl(24, 5%, 30%);
+    --text: hsl(40, 12%, 94%);
+    --text-secondary: hsl(30, 5%, 64%);
+    --text-tertiary: hsl(30, 4%, 48%);
+    --primary: hsl(40, 16%, 93%);
+    --primary-hover: hsl(40, 16%, 84%);
+    --primary-ink: hsl(24, 10%, 10%);
+    --accent: hsl(156, 56%, 56%);
+    --accent-bg: hsla(156, 48%, 35%, 0.16);
+    --accent-border: hsla(156, 40%, 45%, 0.3);
+    --danger: hsl(4, 78%, 68%);
+    --danger-hover: hsl(4, 78%, 60%);
+    --danger-bg: hsla(4, 65%, 45%, 0.16);
+    --danger-border: hsla(4, 55%, 48%, 0.3);
+    --warn: hsl(40, 82%, 66%);
+    --warn-bg: hsla(38, 70%, 40%, 0.16);
+    --warn-border: hsla(38, 55%, 46%, 0.3);
+    --focus-ring: hsla(40, 16%, 93%, 0.16);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+}
 
-        try {
-            const payload = { url: originalUrl };
-            if (customSlug) {
-                payload.slug = customSlug;
-            }
-            const res = await fetch('/api/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            });
-            if (!res.ok) {
-                const { error } = await res.json();
-                throw new Error(error || '创建链接失败。');
-            }
-            const newLink = await res.json();
-            urlInput.value = '';
-            slugInput.value = '';
-            showSuccess(newLink);
-        } catch (err) {
-            showError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    }
+:root[data-theme="dark"] {
+  --bg: hsl(24, 6%, 7%);
+  --surface: hsl(24, 5%, 11%);
+  --surface-subtle: hsl(24, 5%, 15%);
+  --border: hsl(24, 5%, 20%);
+  --border-strong: hsl(24, 5%, 30%);
+  --text: hsl(40, 12%, 94%);
+  --text-secondary: hsl(30, 5%, 64%);
+  --text-tertiary: hsl(30, 4%, 48%);
+  --primary: hsl(40, 16%, 93%);
+  --primary-hover: hsl(40, 16%, 84%);
+  --primary-ink: hsl(24, 10%, 10%);
+  --accent: hsl(156, 56%, 56%);
+  --accent-bg: hsla(156, 48%, 35%, 0.16);
+  --accent-border: hsla(156, 40%, 45%, 0.3);
+  --danger: hsl(4, 78%, 68%);
+  --danger-hover: hsl(4, 78%, 60%);
+  --danger-bg: hsla(4, 65%, 45%, 0.16);
+  --danger-border: hsla(4, 55%, 48%, 0.3);
+  --warn: hsl(40, 82%, 66%);
+  --warn-bg: hsla(38, 70%, 40%, 0.16);
+  --warn-border: hsla(38, 55%, 46%, 0.3);
+  --focus-ring: hsla(40, 16%, 93%, 0.16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
 
-    function showSuccess(newLink) {
-        const shortUrl = \`\${window.location.origin}/\${newLink.slug}\`;
-        successMessage.innerHTML = \`
-            <span>成功！链接为: <a href="\${shortUrl}" target="_blank">\${shortUrl.replace(/^https?:\\/\\//, '')}</a></span>
-            <button class="copy-btn" data-url="\${shortUrl}">复制</button>
-        \`;
-        successMessage.style.display = 'block';
-    }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
-    function setLoading(isLoading) {
-        submitBtn.disabled = isLoading;
-        submitBtn.textContent = isLoading ? '生成中...' : '生成';
-    }
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
-    function showError(message) {
-        errorMessage.textContent =  message;
-        errorMessage.style.display = 'block';
-    }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
 
-    document.addEventListener('click', (e) => {
-        if (e.target.classList.contains('copy-btn')) {
-            navigator.clipboard.writeText(e.target.dataset.url).then(() => {
-                e.target.textContent = '已复制!';
-                setTimeout(() => { e.target.textContent = '复制'; }, 1500);
-            });
-        }
-    });
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
-    form.addEventListener('submit', createLink);
-</script>
-</body>
-</html>
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.icon-sm {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 650;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4375rem;
+  height: 38px;
+  padding: 0 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+.btn-sm {
+  height: 32px;
+  padding: 0 0.6875rem;
+  font-size: 0.8125rem;
+}
+
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+.btn-icon-sm {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+/* Inputs */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.label {
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+
+.input, .select {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.8125rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.input:hover:not(:disabled), .select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.input-lg {
+  height: 44px;
+  font-size: 0.9375rem;
+}
+
+.input-prefix-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-prefix-wrap:hover {
+  border-color: var(--border-strong);
+}
+
+.input-prefix-wrap:focus-within {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.input-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.6875rem;
+  background: var(--surface-subtle);
+  border-right: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.input-prefix-wrap .input {
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  height: 38px;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap .input {
+  padding-right: 2.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--surface-subtle);
+}
+
+/* Alerts */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.9375rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
+.alert-error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.alert-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.alert-success {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+/* Auth View */
+.auth-shell {
+  min-height: calc(100vh - 57px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem 3.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.auth-logo {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 1rem;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-header h1 {
+  margin: 0 0 0.375rem;
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.auth-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-submit {
+  margin-top: 0.25rem;
+  width: 100%;
+  height: 42px;
+}
+
+/* Main App View */
+.page-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2.25rem 1.25rem 4rem;
+}
+
+.page-intro {
+  margin-bottom: 1.5rem;
+}
+
+.page-intro h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.625rem;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+
+.page-intro p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.creator-card {
+  padding: 1.375rem;
+  margin-bottom: 1.75rem;
+  box-shadow: var(--shadow-md);
+}
+
+.creator-main {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.creator-options {
+  margin-top: 0.875rem;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 0.75rem;
+}
+
+.result-bar {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.result-link-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.result-label {
+  font-size: 0.75rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.result-url {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.result-url:hover {
+  text-decoration: underline;
+}
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+/* Links Section */
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.875rem;
+}
+
+.section-title-group h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.section-meta {
+  margin-top: 0.1875rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  position: relative;
+  width: 240px;
+}
+
+.search-wrap .search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.search-wrap .input {
+  height: 34px;
+  padding-left: 2rem;
+  font-size: 0.8125rem;
+}
+
+.toolbar .select {
+  height: 34px;
+  width: auto;
+  min-width: 112px;
+  font-size: 0.8125rem;
+  padding: 0 0.625rem;
+}
+
+/* Table */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  padding: 0.6875rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-subtle) 55%, transparent);
+}
+
+tbody td {
+  padding: 0.8125rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.slug-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.slug-link {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.slug-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.target-cell {
+  max-width: 340px;
+}
+
+.target-note {
+  font-size: 0.84375rem;
+  font-weight: 550;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-url {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-url:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.num-cell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.date-cell {
+  font-size: 0.8125rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.empty-state {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-state p {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* Loading State */
+.loading-shell {
+  min-height: calc(100vh - 57px);
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  font-size: 0.875rem;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 14, 12, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: fadeIn 0.15s ease;
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp 0.18s ease;
+}
+
+.modal h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.modal-desc {
+  margin: 0 0 1.25rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.modal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  z-index: 60;
+  padding: 0.5625rem 1rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 404 Page */
+.notfound-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+}
+
+.notfound-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem 2rem;
+  box-shadow: var(--shadow-md);
+}
+
+.notfound-code {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.notfound-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.notfound-card p {
+  margin: 0 0 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Responsive */
+@media (max-width: 680px) {
+  .creator-main {
+    flex-direction: column;
+  }
+  .creator-options {
+    grid-template-columns: 1fr;
+  }
+  .search-wrap {
+    width: 100%;
+  }
+  .toolbar {
+    width: 100%;
+  }
+  .toolbar .select {
+    flex: 1;
+  }
+  thead {
+    display: none;
+  }
+  table, tbody, tr, td {
+    display: block;
+    width: 100%;
+  }
+  tbody tr {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.375rem 0.75rem;
+    align-items: center;
+  }
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+  tbody td {
+    padding: 0;
+    border: none;
+  }
+  .td-slug {
+    grid-column: 1 / 2;
+  }
+  .td-actions {
+    grid-column: 2 / 3;
+    grid-row: 1 / 2;
+  }
+  .td-target {
+    grid-column: 1 / 3;
+  }
+  .target-cell {
+    max-width: 100%;
+  }
+  .td-visits {
+    grid-column: 1 / 2;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+  .td-visits::after {
+    content: " 次访问";
+    color: var(--text-tertiary);
+    font-weight: 400;
+  }
+  .td-date {
+    grid-column: 2 / 3;
+    text-align: right;
+  }
+  .user-pill .user-name-text {
+    display: none;
+  }
+}
 `;
 
-const adminHtml = `<!DOCTYPE html>
+const appHtml = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>管理后台 - 短链接</title>
-    <style>
-        :root { --bg-color: #111827; --container-bg: #1f2937; --border-color: #4b5563; --text-color: #f3f4f6; --error-color: #f87171; --accent-color: #facc15; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 1rem; }
-        .container { width: 100%; max-width: 900px; margin: auto; background-color: var(--container-bg); border-radius: .75rem; padding: 2rem; }
-        h1 { text-align: center; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
-        .delete-btn { background-color: var(--error-color); color: #fff; border: none; padding: .25rem .75rem; border-radius: .5rem; cursor: pointer; transition: background-color .2s; }
-        .delete-btn:hover { background-color: #ef4444; }
-        a { color: var(--accent-color); text-decoration: none; }
-        a:hover { text-decoration: underline; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>短链接管理 · eo-short</title>
+  <meta name="description" content="简洁、安全、高速的短链接服务，仅限管理员创建与管理短链接。">
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('eo-short-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
+  <style>${sharedStyles}</style>
 </head>
 <body>
-<div class="container">
-    <h1>管理后台</h1>
-    <p>链接总数: <span id="link-count">0</span></p>
-    <table>
-        <thead>
-            <tr>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </span>
+        <span>短链接</span>
+      </a>
+      <div class="topbar-actions">
+        <span id="user-badge" class="user-pill hidden" aria-label="当前管理员">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"></path>
+          </svg>
+          <span id="user-badge-name" class="user-name-text"></span>
+        </span>
+        <button type="button" id="theme-toggle" class="btn btn-ghost btn-icon" title="切换深浅色主题" aria-label="切换深浅色主题">
+          <svg id="theme-icon-sun" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="theme-icon-moon" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" id="logout-btn" class="btn btn-secondary btn-sm hidden">退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="loading-view" class="loading-shell" aria-live="polite">
+    <div style="display:flex;align-items:center;gap:0.625rem;">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>正在验证登录状态…</span>
+    </div>
+  </main>
+
+  <main id="auth-view" class="auth-shell hidden">
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <div class="auth-header">
+        <div class="auth-logo" aria-hidden="true">
+          <svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h1 id="auth-heading">管理员登录</h1>
+        <p>仅限管理员创建与管理新的短链接</p>
+      </div>
+
+      <div id="env-warning" class="alert alert-warn hidden" style="margin-bottom:1rem;" role="alert">
+        <span>服务端尚未配置 <code>ADMIN_USERNAME</code> 或 <code>ADMIN_PASSWORD</code> 环境变量，请先在 EdgeOne 控制台完成配置。</span>
+      </div>
+
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="field">
+          <label class="label" for="login-username">用户名</label>
+          <input id="login-username" class="input" name="username" type="text" placeholder="请输入管理员用户名" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label class="label" for="login-password">密码</label>
+          <div class="password-wrap">
+            <input id="login-password" class="input" name="password" type="password" placeholder="请输入管理员密码" autocomplete="current-password" required>
+            <button type="button" id="toggle-password" class="password-toggle" aria-label="显示或隐藏密码">
+              <svg id="eye-open" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eye-closed" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary auth-submit">登录</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="app-view" class="page-container hidden">
+    <div class="page-intro">
+      <h1>短链接管理</h1>
+      <p>输入长链接即可生成简洁的短网址，并随时查看访问统计或修改目标地址。</p>
+    </div>
+
+    <section class="card creator-card" aria-label="创建短链接">
+      <form id="create-form">
+        <div class="creator-main">
+          <input id="url-input" class="input input-lg" type="url" placeholder="https://example.com/your-long-url" autocomplete="off" required>
+          <button type="submit" id="create-btn" class="btn btn-primary" style="height:44px;padding:0 1.375rem;">
+            生成短链接
+          </button>
+        </div>
+        <div class="creator-options">
+          <div class="field">
+            <label class="label" for="slug-input">自定义短链（可选）</label>
+            <div class="input-prefix-wrap">
+              <span id="host-prefix" class="input-prefix">/</span>
+              <input id="slug-input" class="input" type="text" placeholder="my-link" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="note-input">备注（可选）</label>
+            <input id="note-input" class="input" type="text" maxlength="120" placeholder="例如：活动落地页、文档分享">
+          </div>
+        </div>
+      </form>
+
+      <div id="create-error" class="alert alert-error hidden" style="margin-top:0.875rem;" role="alert"></div>
+
+      <div id="create-result" class="alert alert-success result-bar hidden" role="status">
+        <div class="result-link-wrap">
+          <span id="result-label" class="result-label">短链接已生成</span>
+          <a id="result-link" class="result-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="result-copy-btn" class="btn btn-secondary btn-sm">复制链接</button>
+          <a id="result-open-btn" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener noreferrer">打开</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="links-heading">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h2 id="links-heading">已创建的短链接</h2>
+          <div id="links-meta" class="section-meta">0 条链接 · 0 次访问</div>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="search-input" class="input" type="search" placeholder="搜索短链、目标或备注…">
+          </div>
+          <select id="sort-select" class="select" aria-label="排序方式">
+            <option value="newest">最新创建</option>
+            <option value="visits">访问最多</option>
+            <option value="slug">短链名称</option>
+          </select>
+          <button type="button" id="refresh-btn" class="btn btn-secondary btn-icon" style="height:34px;width:34px;" title="刷新列表" aria-label="刷新列表">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+              <polyline points="21 3 21 8 16 8"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
                 <th>短链接</th>
-                <th>原始链接</th>
-                <th>访问次数</th>
-                <th>操作</th>
-            </tr>
-        </thead>
-        <tbody id="links-table-body"></tbody>
-    </table>
-</div>
-<script>
-    const linksTableBody = document.getElementById('links-table-body');
-    const linkCount = document.getElementById('link-count');
-    const adminSlug = window.location.pathname.split('/').pop();
+                <th>目标链接</th>
+                <th>访问</th>
+                <th>创建于</th>
+                <th style="text-align:right;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="links-tbody"></tbody>
+          </table>
+        </div>
+        <div id="links-empty" class="empty-state hidden">
+          <svg class="icon" style="width:24px;height:24px;color:var(--text-tertiary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <p id="links-empty-text">还没有短链接，在上方输入长链接即可创建第一条。</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    const authHeaders = {
-        'Content-Type': 'application/json',
-        'X-Admin-Slug': adminSlug
-    };
+  <!-- Edit Modal -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal">
+      <h3 id="edit-title">编辑短链接</h3>
+      <p id="edit-subtitle" class="modal-desc"></p>
+      <form id="edit-form">
+        <div class="modal-fields">
+          <div class="field">
+            <label class="label" for="edit-url">目标长链接</label>
+            <input id="edit-url" class="input" type="url" required>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-note">备注（可选）</label>
+            <input id="edit-note" class="input" type="text" maxlength="120" placeholder="添加便于识别的备注">
+          </div>
+          <div id="edit-error" class="alert alert-error hidden" role="alert"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="edit-cancel" class="btn btn-secondary btn-sm">取消</button>
+          <button type="submit" id="edit-save" class="btn btn-primary btn-sm">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    async function getLinks() {
-        try {
-            const res = await fetch('/api/links', { headers: authHeaders });
-            if (!res.ok) {
-                if (res.status === 401) {
-                  document.body.innerHTML = '<h1>未授权访问</h1>';
-                }
-                throw new Error('获取链接列表失败。');
-            }
-            const links = await res.json();
-            linkCount.textContent = links.length;
-            renderLinks(links);
-        } catch(err) {
-            console.error(err);
+  <!-- Delete Confirm Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal">
+      <h3 id="delete-title">删除短链接</h3>
+      <p id="delete-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="delete-cancel" class="btn btn-secondary btn-sm">取消</button>
+        <button type="button" id="delete-confirm" class="btn btn-danger btn-sm">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const state = {
+        links: [],
+        editingSlug: null,
+        deletingSlug: null,
+        lastCreatedUrl: '',
+        toastTimer: null,
+      };
+
+      const el = (id) => document.getElementById(id);
+      const loadingView = el('loading-view');
+      const authView = el('auth-view');
+      const appView = el('app-view');
+      const userBadge = el('user-badge');
+      const userBadgeName = el('user-badge-name');
+      const logoutBtn = el('logout-btn');
+      const envWarning = el('env-warning');
+
+      const loginForm = el('login-form');
+      const loginUsername = el('login-username');
+      const loginPassword = el('login-password');
+      const loginError = el('login-error');
+      const loginSubmit = el('login-submit');
+      const togglePasswordBtn = el('toggle-password');
+      const eyeOpen = el('eye-open');
+      const eyeClosed = el('eye-closed');
+
+      const createForm = el('create-form');
+      const urlInput = el('url-input');
+      const slugInput = el('slug-input');
+      const noteInput = el('note-input');
+      const createBtn = el('create-btn');
+      const createError = el('create-error');
+      const createResult = el('create-result');
+      const resultLabel = el('result-label');
+      const resultLink = el('result-link');
+      const resultCopyBtn = el('result-copy-btn');
+      const resultOpenBtn = el('result-open-btn');
+      const hostPrefix = el('host-prefix');
+
+      const linksMeta = el('links-meta');
+      const linksTbody = el('links-tbody');
+      const linksEmpty = el('links-empty');
+      const linksEmptyText = el('links-empty-text');
+      const searchInput = el('search-input');
+      const sortSelect = el('sort-select');
+      const refreshBtn = el('refresh-btn');
+
+      const editModal = el('edit-modal');
+      const editForm = el('edit-form');
+      const editSubtitle = el('edit-subtitle');
+      const editUrl = el('edit-url');
+      const editNote = el('edit-note');
+      const editError = el('edit-error');
+      const editCancel = el('edit-cancel');
+      const editSave = el('edit-save');
+
+      const deleteModal = el('delete-modal');
+      const deleteDesc = el('delete-desc');
+      const deleteCancel = el('delete-cancel');
+      const deleteConfirm = el('delete-confirm');
+
+      const themeToggle = el('theme-toggle');
+      const themeIconSun = el('theme-icon-sun');
+      const themeIconMoon = el('theme-icon-moon');
+      const toastEl = el('toast');
+
+      hostPrefix.textContent = window.location.host + '/';
+
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        }[ch]));
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2000);
+      }
+
+      function updateThemeIcons() {
+        const rootTheme = document.documentElement.getAttribute('data-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = rootTheme === 'dark' || (!rootTheme && prefersDark);
+        themeIconSun.classList.toggle('hidden', isDark);
+        themeIconMoon.classList.toggle('hidden', !isDark);
+      }
+
+      updateThemeIcons();
+      themeToggle.addEventListener('click', () => {
+        const rootTheme = document.documentElement.getAttribute('data-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = rootTheme === 'dark' || (!rootTheme && prefersDark);
+        const next = isDark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('eo-short-theme', next); } catch (e) {}
+        updateThemeIcons();
+      });
+
+      togglePasswordBtn.addEventListener('click', () => {
+        const isPass = loginPassword.type === 'password';
+        loginPassword.type = isPass ? 'text' : 'password';
+        eyeOpen.classList.toggle('hidden', isPass);
+        eyeClosed.classList.toggle('hidden', !isPass);
+      });
+
+      function setView(mode, username = '', configured = true) {
+        loadingView.classList.toggle('hidden', mode !== 'loading');
+        authView.classList.toggle('hidden', mode !== 'auth');
+        appView.classList.toggle('hidden', mode !== 'app');
+        const isApp = mode === 'app';
+        userBadge.classList.toggle('hidden', !isApp);
+        logoutBtn.classList.toggle('hidden', !isApp);
+        if (isApp) {
+          userBadgeName.textContent = username;
         }
-    }
+        envWarning.classList.toggle('hidden', configured !== false);
+        loginSubmit.disabled = configured === false;
+      }
 
-    function renderLinks(links) {
-        linksTableBody.innerHTML = '';
-        links.sort((a, b) => b.visits - a.visits);
-        for (const link of links) {
-            const shortUrl = \`\${window.location.origin}/\${link.slug}\`;
-            const row = document.createElement('tr');
-            row.dataset.slug = link.slug;
-            row.innerHTML = \`
-                <td><a href="\${shortUrl}" target="_blank">\${shortUrl.replace(/^https?:\\/\\//, '')}</a></td>
-                <td><a href="\${link.original}" target="_blank" title="\${link.original}">\${link.original.substring(0, 50) + (link.original.length > 50 ? '...' : '')}</a></td>
-                <td>\${link.visits}</td>
-                                 <td><button class="delete-btn" data-slug="\${link.slug}">删除</button></td>
-            \`;
-            linksTableBody.appendChild(row);
+      function formatDate(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(() => {
+            showToast('已复制到剪贴板');
+          }).catch(() => fallbackCopy(text));
         }
-    }
+        return fallbackCopy(text);
+      }
 
-    async function deleteLink(slug) {
-        if (!confirm(\`您确定要删除短链接 "\${slug}" 吗？\`)) return;
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
         try {
-            const res = await fetch('/api/delete', {
-                method: 'POST',
-                headers: authHeaders,
-                body: JSON.stringify({ slug }),
-            });
-            if (!res.ok) throw new Error('删除失败。');
-            document.querySelector(\`tr[data-slug="\${slug}"]\`).remove();
-            linkCount.textContent = parseInt(linkCount.textContent) - 1;
+          document.execCommand('copy');
+          showToast('已复制到剪贴板');
+        } catch (e) {
+          showToast('复制失败，请手动复制');
+        }
+        document.body.removeChild(ta);
+      }
+
+      async function checkSession() {
+        try {
+          const res = await fetch('/api/auth/me', { cache: 'no-store' });
+          const data = await res.json();
+          if (data.authenticated) {
+            setView('app', data.username, true);
+            await loadLinks();
+          } else {
+            setView('auth', '', data.configured !== false);
+          }
+        } catch {
+          setView('auth', '', true);
+        }
+      }
+
+      async function loadLinks() {
+        try {
+          const res = await fetch('/api/links', { cache: 'no-store' });
+          if (res.status === 401) {
+            setView('auth', '', true);
+            return;
+          }
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || '获取列表失败');
+          }
+          const data = await res.json();
+          state.links = Array.isArray(data) ? data : [];
+          renderLinks();
         } catch (err) {
-            alert(err.message);
+          showToast(err.message || '加载失败');
         }
-    }
+      }
 
-    linksTableBody.addEventListener('click', (e) => {
-        if (e.target.classList.contains('delete-btn')) {
-            deleteLink(e.target.dataset.slug);
+      function renderLinks() {
+        const q = searchInput.value.trim().toLowerCase();
+        const sort = sortSelect.value;
+
+        const filtered = state.links.filter((item) => {
+          if (!q) return true;
+          return (
+            String(item.slug || '').toLowerCase().includes(q) ||
+            String(item.original || '').toLowerCase().includes(q) ||
+            String(item.note || '').toLowerCase().includes(q)
+          );
+        });
+
+        filtered.sort((a, b) => {
+          if (sort === 'visits') {
+            return (b.visits || 0) - (a.visits || 0);
+          }
+          if (sort === 'slug') {
+            return String(a.slug).localeCompare(String(b.slug));
+          }
+          const tA = a.createdAt ? Date.parse(a.createdAt) : 0;
+          const tB = b.createdAt ? Date.parse(b.createdAt) : 0;
+          if (tB !== tA) return tB - tA;
+          return (b.visits || 0) - (a.visits || 0);
+        });
+
+        const totalVisits = state.links.reduce((sum, item) => sum + (item.visits || 0), 0);
+        linksMeta.textContent = state.links.length + ' 条链接 · ' + totalVisits.toLocaleString() + ' 次访问';
+
+        if (filtered.length === 0) {
+          linksTbody.innerHTML = '';
+          linksEmpty.classList.remove('hidden');
+          linksEmptyText.textContent = q
+            ? '没有匹配的短链接，请尝试其他关键词。'
+            : '还没有短链接，在上方输入长链接即可创建第一条。';
+          return;
         }
-    });
 
-    getLinks();
-</script>
+        linksEmpty.classList.add('hidden');
+        linksTbody.innerHTML = filtered.map((item) => {
+          const shortUrl = window.location.origin + '/' + item.slug;
+          const safeSlug = escapeHtml(item.slug);
+          const safeShortUrl = escapeHtml(shortUrl);
+          const safeOriginal = escapeHtml(item.original);
+          const safeNote = escapeHtml(item.note || '');
+          const displayTarget = item.original.replace(/^https?:\\/\\//, '');
+          const safeDisplayTarget = escapeHtml(displayTarget);
+          const visits = Number(item.visits || 0).toLocaleString();
+          const dateStr = formatDate(item.createdAt);
+
+          return (
+            '<tr>' +
+              '<td class="td-slug">' +
+                '<div class="slug-cell">' +
+                  '<a class="slug-link" href="' + safeShortUrl + '" target="_blank" rel="noopener noreferrer">/' + safeSlug + '</a>' +
+                '</div>' +
+              '</td>' +
+              '<td class="td-target target-cell">' +
+                (safeNote ? '<div class="target-note" title="' + safeNote + '">' + safeNote + '</div>' : '') +
+                '<a class="target-url" href="' + safeOriginal + '" target="_blank" rel="noopener noreferrer" title="' + safeOriginal + '">' + safeDisplayTarget + '</a>' +
+              '</td>' +
+              '<td class="td-visits num-cell">' + visits + '</td>' +
+              '<td class="td-date date-cell">' + dateStr + '</td>' +
+              '<td class="td-actions actions-cell">' +
+                '<div class="row-actions">' +
+                  '<button type="button" class="btn btn-ghost btn-icon-sm action-copy" data-url="' + safeShortUrl + '" title="复制短链接" aria-label="复制短链接 ' + safeSlug + '">' +
+                    '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>' +
+                  '</button>' +
+                  '<button type="button" class="btn btn-ghost btn-icon-sm action-edit" data-slug="' + safeSlug + '" title="编辑" aria-label="编辑 ' + safeSlug + '">' +
+                    '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>' +
+                  '</button>' +
+                  '<button type="button" class="btn btn-ghost btn-icon-sm action-delete" data-slug="' + safeSlug + '" title="删除" aria-label="删除 ' + safeSlug + '" style="color:var(--danger);">' +
+                    '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginError.classList.add('hidden');
+        loginSubmit.disabled = true;
+        loginSubmit.textContent = '登录中…';
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: loginUsername.value.trim(),
+              password: loginPassword.value,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || '登录失败');
+          }
+          loginPassword.value = '';
+          setView('app', data.username, true);
+          showToast('登录成功');
+          await loadLinks();
+        } catch (err) {
+          loginError.textContent = err.message || '登录失败';
+          loginError.classList.remove('hidden');
+        } finally {
+          loginSubmit.disabled = false;
+          loginSubmit.textContent = '登录';
+        }
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST' });
+        } finally {
+          state.links = [];
+          createResult.classList.add('hidden');
+          createError.classList.add('hidden');
+          setView('auth', '', true);
+          showToast('已退出登录');
+        }
+      });
+
+      createForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        createError.classList.add('hidden');
+        createResult.classList.add('hidden');
+
+        const url = urlInput.value.trim();
+        const slug = slugInput.value.trim();
+        const note = noteInput.value.trim();
+        if (!url) return;
+
+        createBtn.disabled = true;
+        createBtn.textContent = '生成中…';
+
+        try {
+          const payload = { url };
+          if (slug) payload.slug = slug;
+          if (note) payload.note = note;
+
+          const res = await fetch('/api/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (res.status === 401) {
+            setView('auth', '', true);
+            throw new Error('登录状态已过期，请重新登录');
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || '创建短链接失败');
+          }
+
+          const shortUrl = window.location.origin + '/' + data.slug;
+          state.lastCreatedUrl = shortUrl;
+          resultLabel.textContent = data.reused ? '该链接已存在，已为你返回原有短链接' : '短链接已生成';
+          resultLink.href = shortUrl;
+          resultLink.textContent = shortUrl.replace(/^https?:\\/\\//, '');
+          resultOpenBtn.href = shortUrl;
+          createResult.classList.remove('hidden');
+
+          urlInput.value = '';
+          slugInput.value = '';
+          noteInput.value = '';
+
+          if (!state.links.some((item) => item.slug === data.slug)) {
+            state.links.unshift(data);
+          }
+          renderLinks();
+          showToast(data.reused ? '已返回已有短链接' : '短链接创建成功');
+        } catch (err) {
+          createError.textContent = err.message || '创建失败';
+          createError.classList.remove('hidden');
+        } finally {
+          createBtn.disabled = false;
+          createBtn.textContent = '生成短链接';
+        }
+      });
+
+      resultCopyBtn.addEventListener('click', () => {
+        if (state.lastCreatedUrl) copyText(state.lastCreatedUrl);
+      });
+
+      searchInput.addEventListener('input', renderLinks);
+      sortSelect.addEventListener('change', renderLinks);
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.disabled = true;
+        await loadLinks();
+        refreshBtn.disabled = false;
+        showToast('列表已刷新');
+      });
+
+      linksTbody.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.action-copy');
+        if (copyBtn) {
+          copyText(copyBtn.dataset.url);
+          return;
+        }
+        const editBtn = e.target.closest('.action-edit');
+        if (editBtn) {
+          const item = state.links.find((l) => l.slug === editBtn.dataset.slug);
+          if (!item) return;
+          state.editingSlug = item.slug;
+          editSubtitle.textContent = '/' + item.slug;
+          editUrl.value = item.original || '';
+          editNote.value = item.note || '';
+          editError.classList.add('hidden');
+          editModal.classList.remove('hidden');
+          editUrl.focus();
+          return;
+        }
+        const deleteBtn = e.target.closest('.action-delete');
+        if (deleteBtn) {
+          const slug = deleteBtn.dataset.slug;
+          state.deletingSlug = slug;
+          deleteDesc.textContent = '确定要永久删除短链接 “/' + slug + '” 吗？此操作无法撤销。';
+          deleteModal.classList.remove('hidden');
+        }
+      });
+
+      function closeEditModal() {
+        editModal.classList.add('hidden');
+        state.editingSlug = null;
+      }
+
+      editCancel.addEventListener('click', closeEditModal);
+      editModal.addEventListener('click', (e) => {
+        if (e.target === editModal) closeEditModal();
+      });
+
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.editingSlug) return;
+        editError.classList.add('hidden');
+        editSave.disabled = true;
+        editSave.textContent = '保存中…';
+        try {
+          const res = await fetch('/api/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              slug: state.editingSlug,
+              url: editUrl.value.trim(),
+              note: editNote.value.trim(),
+            }),
+          });
+          if (res.status === 401) {
+            closeEditModal();
+            setView('auth', '', true);
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || '保存失败');
+          }
+          const idx = state.links.findIndex((l) => l.slug === data.slug);
+          if (idx !== -1) {
+            state.links[idx] = { ...state.links[idx], ...data };
+          }
+          renderLinks();
+          closeEditModal();
+          showToast('短链接已更新');
+        } catch (err) {
+          editError.textContent = err.message || '保存失败';
+          editError.classList.remove('hidden');
+        } finally {
+          editSave.disabled = false;
+          editSave.textContent = '保存修改';
+        }
+      });
+
+      function closeDeleteModal() {
+        deleteModal.classList.add('hidden');
+        state.deletingSlug = null;
+      }
+
+      deleteCancel.addEventListener('click', closeDeleteModal);
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      deleteConfirm.addEventListener('click', async () => {
+        if (!state.deletingSlug) return;
+        const slug = state.deletingSlug;
+        deleteConfirm.disabled = true;
+        deleteConfirm.textContent = '删除中…';
+        try {
+          const res = await fetch('/api/delete', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slug }),
+          });
+          if (res.status === 401) {
+            closeDeleteModal();
+            setView('auth', '', true);
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || '删除失败');
+          }
+          state.links = state.links.filter((l) => l.slug !== slug);
+          renderLinks();
+          closeDeleteModal();
+          showToast('已删除短链接');
+        } catch (err) {
+          showToast(err.message || '删除失败');
+        } finally {
+          deleteConfirm.disabled = false;
+          deleteConfirm.textContent = '确认删除';
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!editModal.classList.contains('hidden')) closeEditModal();
+          if (!deleteModal.classList.contains('hidden')) closeDeleteModal();
+        }
+      });
+
+      checkSession();
+    })();
+  </script>
 </body>
-</html>
-`;
+</html>`;
 
-export async function onRequest({ request, params, env }) {
-  const { slug } = params;
-  const adminPath = env.ADMIN_PATH;
+const notFoundHtml = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>未找到短链接 · eo-short</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('eo-short-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
+  <style>${sharedStyles}</style>
+</head>
+<body>
+  <main class="notfound-shell">
+    <section class="notfound-card">
+      <div class="notfound-code">404</div>
+      <h1>短链接不存在</h1>
+      <p>该短链接可能已被删除、输入有误，或从未创建。</p>
+      <a href="/" class="btn btn-primary">返回首页</a>
+    </section>
+  </main>
+</body>
+</html>`;
 
-  // Serve admin panel only if the path is set and matches the slug
-  if (adminPath && slug === adminPath) {
-    return new Response(adminHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
-
-  if (!slug || slug === 'favicon.ico') {
-    return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
-
-  try {
-    const link = await my_kv.get(slug);
-    if (link) {
-      const linkData = JSON.parse(link);
-      linkData.visits = (linkData.visits || 0) + 1;
-      await my_kv.put(slug, JSON.stringify(linkData));
-      return Response.redirect(linkData.original, 302);
-    }
-  } catch (err) {
-    console.error(`KV Error: ${err.message}`);
-  }
-
-  return new Response(indexHtml, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    status: 404
+function htmlResponse(html, status = 200) {
+  return new Response(html, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'same-origin',
+    },
   });
+}
+
+function getKv(env) {
+  return typeof my_kv !== 'undefined' ? my_kv : env?.my_kv;
+}
+
+export async function onRequest({ params, env }) {
+  const { slug } = params || {};
+  const adminPath = env?.ADMIN_PATH;
+
+  if (slug === 'favicon.ico') {
+    return new Response(faviconSvg, {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  }
+
+  if (slug === 'robots.txt') {
+    return new Response('User-agent: *\nDisallow: /\n', {
+      status: 200,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  // Serve unified app on root and optional custom ADMIN_PATH
+  if (!slug || (adminPath && slug === adminPath)) {
+    return htmlResponse(appHtml, 200);
+  }
+
+  const kv = getKv(env);
+  if (kv) {
+    try {
+      const link = await kv.get(slug);
+      if (link) {
+        const linkData = JSON.parse(link);
+        if (linkData?.original) {
+          const target = new URL(linkData.original);
+          if (target.protocol === 'http:' || target.protocol === 'https:') {
+            linkData.visits = (linkData.visits || 0) + 1;
+            await kv.put(slug, JSON.stringify(linkData));
+            return Response.redirect(target.toString(), 302);
+          }
+        }
+      }
+    } catch (err) {
+      console.error(`KV Error: ${err.message}`);
+    }
+  }
+
+  return htmlResponse(notFoundHtml, 404);
 }
