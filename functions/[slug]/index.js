@@ -2018,7 +2018,7 @@ const welcomeHtml = `<!DOCTYPE html>
         </svg>
       </div>
       <h1>欢迎使用短链接服务</h1>
-      <p style="margin-bottom:0;">这是一个简洁、快速的短链接跳转服务。请使用有效的短链接地址直接访问目标页面。</p>
+      <p style="margin-bottom:0;">这是一个简洁、快速的短链接跳转服务。<br>请使用有效的短链接地址直接访问目标页面。</p>
     </section>
   </main>
 </body>
