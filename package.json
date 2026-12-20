@@ -4,6 +4,7 @@
   "description": "基于腾讯云 EdgeOne 构建的简单、快速、无文件的短链接服务",
   "private": true,
   "scripts": {
+    "build": "node scripts/build.mjs",
     "deploy": "echo \"此项目通过 EdgeOne 控制台或 CLI 直接部署\""
   },
   "keywords": [

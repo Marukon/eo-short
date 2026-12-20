@@ -1,5 +1,5 @@
 const SESSION_COOKIE = 'eo_short_session';
-const RESERVED_SLUGS = new Set(['api', 'favicon.ico', 'robots.txt', 'sitemap.xml']);
+const RESERVED_SLUGS = new Set(['api', 'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml']);
 const SLUG_ALPHABET = '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 const encoder = new TextEncoder();
 

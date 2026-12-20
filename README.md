@@ -17,8 +17,11 @@
 ### 1. 导入仓库部署
 
 - 登录腾讯云 EdgeOne 控制台，进入 **Pages / Makers** 页面
-- 选择 **导入 Git 仓库**，关联本仓库并保持默认零构建配置即可部署
-- 项目根目录已包含 [edgeone.json](edgeone.json)，用于指定 Node.js 版本、安全响应头及接口缓存策略
+- 选择 **导入 Git 仓库**，关联本仓库即可部署（平台会自动读取根目录的 [edgeone.json](edgeone.json)）
+- 每次构建会自动执行 `npm run build`（[scripts/build.mjs](scripts/build.mjs)），将 [src/](src/) 中的 CSS / JS 输出为带唯一哈希文件名的静态资源到 `public/assets/` 并更新路由引用：
+  - `/assets/*`：`public, max-age=31536000, immutable`（永久强缓存，每次部署文件名不同自动失效旧缓存）
+  - `/`（欢迎页）：`public, max-age=300, s-maxage=3600`（浏览器缓存 5 分钟，CDN 缓存 1 小时）
+  - `/${ADMIN_PATH}` 与 `/api/*`：`no-store`（不缓存）
 
 ### 2. 新建并绑定 KV 数据库
 
