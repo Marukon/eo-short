@@ -348,20 +348,23 @@ button, input, select {
 }
 
 .input-prefix {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.6875rem;
+  display: block;
+  flex: 0 0 auto;
+  line-height: 38px;
+  padding: 0 0.75rem;
   background: var(--surface-subtle);
   border-right: 1px solid var(--border);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font-size: 0.8125rem;
   white-space: nowrap;
-  max-width: 170px;
+  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .input-prefix-wrap .input {
+  flex: 1 1 0;
+  min-width: 90px;
   border: none;
   border-radius: 0;
   box-shadow: none !important;

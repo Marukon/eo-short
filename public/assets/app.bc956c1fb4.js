@@ -73,7 +73,9 @@
   const themeIconMoon = el('theme-icon-moon');
   const toastEl = el('toast');
 
-  hostPrefix.textContent = window.location.host + '/';
+  const hostPrefixText = window.location.host + '/';
+  hostPrefix.textContent = hostPrefixText;
+  hostPrefix.title = hostPrefixText;
 
   function toLocalDatetimeInputValue(iso) {
     if (!iso) return '';

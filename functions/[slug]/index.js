@@ -1,8 +1,8 @@
 const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1b1a18"/><path d="M13.5 18.5a4 4 0 0 0 5.66 0l3.54-3.54a4 4 0 0 0-5.66-5.66l-1.5 1.5M18.5 13.5a4 4 0 0 0-5.66 0l-3.54 3.54a4 4 0 0 0 5.66 5.66l1.5-1.5" fill="none" stroke="#f7f7f5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const STYLES_URL = '/assets/styles.ffa672bc59.css';
-const THEME_JS_URL = '/assets/theme.cfb9daa05a.js';
-const APP_JS_URL = '/assets/app.f4c2312a91.js';
+const STYLES_URL = '/assets/styles.8eeaac3985.css';
+const THEME_JS_URL = '/assets/theme.266f56f3cc.js';
+const APP_JS_URL = '/assets/app.bc956c1fb4.js';
 
 const appHtml = `<!DOCTYPE html>
 <html lang="zh-CN">
